@@ -453,20 +453,22 @@ app.get("/get-file-urls", async (req, res) => {
     }
 });
 
-// Sign only the requested image, including objects outside the first listing page.
+// Sign only the requested media file, preserving direct R2 streaming and range requests.
 app.get("/preview-file", async (req, res) => {
     res.set("Cache-Control", "no-store");
     const { key } = req.query;
     if (typeof key !== "string" || !key || key.endsWith("/") || Buffer.byteLength(key, "utf8") > 1024) {
-        return res.status(400).send({ error: "A valid image key is required" });
+        return res.status(400).send({ error: "A valid media key is required" });
     }
 
-    const imageTypes = {
+    const mediaTypes = {
         ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".jfif": "image/jpeg",
         ".png": "image/png", ".gif": "image/gif", ".webp": "image/webp",
-        ".avif": "image/avif", ".svg": "image/svg+xml", ".bmp": "image/bmp", ".ico": "image/x-icon"
+        ".avif": "image/avif", ".svg": "image/svg+xml", ".bmp": "image/bmp", ".ico": "image/x-icon",
+        ".mp4": "video/mp4", ".webm": "video/webm", ".ogv": "video/ogg", ".ogg": "video/ogg",
+        ".m4v": "video/mp4", ".mov": "video/quicktime"
     };
-    const contentType = imageTypes[path.extname(key).toLowerCase()];
+    const contentType = mediaTypes[path.extname(key).toLowerCase()];
     if (!contentType) return res.status(415).send({ error: "This file type cannot be previewed" });
 
     try {

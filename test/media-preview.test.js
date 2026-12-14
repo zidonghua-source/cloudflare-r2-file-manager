@@ -28,9 +28,9 @@ function preview(query) {
     return fetch(`${baseUrl}/preview-file?${new URLSearchParams(query)}`, { redirect: "manual" });
 }
 
-test("signs exactly one image key with inline disposition and a browser image type", async (t) => {
+test("signs exactly one media key with inline disposition and a matching media type", async (t) => {
     const send = t.mock.method(S3Client.prototype, "send", () => assert.fail("Preview must not list or fetch objects"));
-    const keys = ["root.PNG", "dự án/ảnh #1+&?%.webp", "photos/./original.JPG", "icons/icon.svg"];
+    const keys = ["root.PNG", "dự án/ảnh #1+&?%.webp", "photos/./original.JPG", "icons/icon.svg", "clip.MP4", "video/đoạn #1+&?%.webm"];
     for (const key of keys) {
         const response = await preview({ key });
         assert.equal(response.status, 302);
@@ -41,7 +41,7 @@ test("signs exactly one image key with inline disposition and a browser image ty
         const rawPath = response.headers.get("location").split("?")[0].split(".com")[1];
         assert.equal(decodeURIComponent(rawPath), `/${key}`);
         assert.equal(url.searchParams.get("response-content-disposition"), "inline");
-        assert.match(url.searchParams.get("response-content-type"), /^image\//);
+        assert.match(url.searchParams.get("response-content-type"), /^(image|video)\//);
         assert.equal(url.searchParams.get("X-Amz-Expires"), "300");
         assert.ok(url.searchParams.get("X-Amz-Signature"));
     }
@@ -52,7 +52,8 @@ test("supports all advertised formats with matching content types", async () => 
     const formats = {
         jpg: "image/jpeg", jpeg: "image/jpeg", jfif: "image/jpeg", png: "image/png",
         gif: "image/gif", webp: "image/webp", avif: "image/avif", svg: "image/svg+xml",
-        bmp: "image/bmp", ico: "image/x-icon"
+        bmp: "image/bmp", ico: "image/x-icon", mp4: "video/mp4", webm: "video/webm",
+        ogv: "video/ogg", ogg: "video/ogg", m4v: "video/mp4", mov: "video/quicktime"
     };
     for (const [extension, contentType] of Object.entries(formats)) {
         const response = await preview({ key: `image.${extension}` });
@@ -67,7 +68,7 @@ test("rejects missing, structured, oversized, and unsupported keys", async () =>
         assert.equal(response.status, 400);
         assert.equal(response.headers.get("location"), null);
     }
-    for (const key of ["index.html", "image.png.html", "image", "image.heic", "image.tiff"]) {
+    for (const key of ["index.html", "image.png.html", "image", "image.heic", "image.tiff", "clip.avi", "clip.mkv", "clip.mp4.html"]) {
         const response = await preview({ key });
         assert.equal(response.status, 415);
         assert.equal(response.headers.get("location"), null);

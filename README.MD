@@ -9,6 +9,7 @@
 - **Modern UI**: Clean, responsive web interface built with HTML5, Tailwind CSS, and Alpine.js
 - **File Browser**: Navigate folders with breadcrumb navigation
 - **Image Preview**: Use the eye button to view JPG/JPEG, JFIF, PNG, GIF, WebP, AVIF, SVG, BMP, and ICO images without leaving the file browser. Close with Esc, the close button, or a click outside the preview. Failed images can be retried or downloaded.
+- **Video Preview**: The eye button also opens MP4, WebM, OGV/OGG, M4V, and MOV files with native playback, seeking, volume, and fullscreen controls. Playback starts on demand and stops when the preview closes. Playback support depends on the browser and video codec; failed videos can be retried or downloaded to another player.
 - **Multi-Select**: Advanced file selection with Shift+Click range selection, Ctrl+A, and Esc to clear
 - **Drag & Drop**: Intuitive file and folder upload interface
 - **Real-time Feedback**: Toast notifications and progress indicators
@@ -266,12 +267,13 @@ This is an additional API. The existing endpoints and web interface continue to 
 - Query Parameters: `folder=folder-name&expires=3600` (expires is optional)
 - Returns pre-signed URLs for all files in the specified folder
 
-11. **Preview an Image**
+11. **Preview an Image or Video**
 
 - Endpoint: `GET /preview-file?key=photos%2Fimage.png`
 - Pass the full object key using `URLSearchParams`, including for files at the bucket root.
-- Redirects to a pre-signed R2 URL valid for 5 minutes, with inline disposition and an image content type. The bucket can remain private. Only the requested object is signed; no folder listing is required.
-- Invalid keys return HTTP `400`; unsupported file extensions return HTTP `415`. Images are fetched only when their preview is opened.
+- Redirects to a pre-signed R2 URL valid for 5 minutes, with inline disposition and an image or video content type. The bucket can remain private. Only the requested object is signed; no folder listing is required. Videos stream directly from R2, including browser range requests for seeking.
+- Supported video extensions: MP4, WebM, OGV, OGG, M4V, and MOV. Browser and codec support still determines whether a particular video can play. AVI and MKV are available for download without an inline preview.
+- Invalid keys return HTTP `400`; unsupported file extensions return HTTP `415`. Media is fetched only when its preview is opened; video previews preload metadata and do not autoplay. If a signed URL expires during playback or seeking, reopen the preview or use **Try again** to request a fresh URL.
 
 ## Tests
 
